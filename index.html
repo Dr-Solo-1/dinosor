@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الديناصورات Idle</title>
+
+<style>
+body{
+font-family: Arial, sans-serif;
+background: linear-gradient(180deg,#0c0f0a,#141a11);
+color:white;
+margin:0;
+padding:0;
+}
+.container{
+padding:15px;
+max-width:1000px;
+margin:auto;
+}
+h1{
+text-align:center;
+color:#7CFF6B;
+}
+.resource-box{
+background:#1c2418;
+padding:15px;
+border-radius:10px;
+text-align:center;
+margin-bottom:15px;
+}
+.stones{
+font-size:28px;
+color:#7CFF6B;
+}
+button{
+background:#2f6f2f;
+color:white;
+border:none;
+padding:12px 15px;
+border-radius:8px;
+cursor:pointer;
+font-size:16px;
+margin-top:10px;
+}
+button:hover{
+background:#3d8a3d;
+}
+.dino-grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+gap:15px;
+}
+.dino-card{
+background:#1a1f17;
+padding:10px;
+border-radius:10px;
+text-align:center;
+transition:.3s;
+}
+.dino-card img{
+width:100%;
+height:120px;
+object-fit:cover;
+border-radius:8px;
+}
+.common{border:2px solid #555;}
+.rare{border:2px solid #3a8fff;}
+.legendary{
+border:2px solid gold;
+animation:pulse 2s infinite;
+}
+@keyframes pulse{
+0%{box-shadow:0 0 5px gold;}
+50%{box-shadow:0 0 20px gold;}
+100%{box-shadow:0 0 5px gold;}
+}
+.modal{
+position:fixed;
+top:0;
+right:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.8);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+.modal-content{
+background:#1c2418;
+padding:20px;
+border-radius:10px;
+text-align:center;
+max-width:350px;
+}
+.modal img{
+width:100%;
+border-radius:10px;
+}
+.tutorial{
+position:fixed;
+top:0;
+right:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.9);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:1000;
+}
+.tutorial-box{
+background:#1c2418;
+padding:20px;
+border-radius:10px;
+max-width:400px;
+text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🦖 لعبة الديناصورات Idle</h1>
+
+<div class="resource-box">
+<div>Stones</div>
+<div class="stones" id="stones">0</div>
+<button onclick="collect()">استكشف واجمع Stones</button>
+</div>
+
+<h2>ديناصوراتك</h2>
+<div class="dino-grid" id="dinoList"></div>
+</div>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+<h2 id="modalTitle"></h2>
+<img id="modalImg" src="">
+<h3 id="modalName"></h3>
+<button onclick="closeModal()">إغلاق</button>
+</div>
+</div>
+
+<div class="tutorial" id="tutorial">
+<div class="tutorial-box">
+<h2>🎮 كيف تلعب</h2>
+<p>اضغط زر استكشف لجمع Stones</p>
+<p>اشتر ديناصورات لزيادة الإنتاج</p>
+<p>كل 5 Common تفتح Rare</p>
+<p>كل 8 Rare تفتح Legendary</p>
+<button onclick="closeTutorial()">ابدأ اللعب</button>
+</div>
+</div>
+
+<script>
+
+let stones = 0;
+
+let dinos = [
+{ name:"المتناك", type:"common", power:1, owned:0 },
+{ name:"كس", type:"common", power:1, owned:0 },
+{ name:"كس بس اخضر", type:"common", power:2, owned:0 },
+
+{ name:"كس بس احمر", type:"rare", power:5, owned:0, locked:true },
+{ name:"كسمك", type:"rare", power:6, owned:0, locked:true },
+{ name:"بتضحك يا خول", type:"rare", power:7, owned:0, locked:true },
+{ name:"الخول", type:"rare", power:8, owned:0, locked:true },
+{ name:"شوف المتناك تاني", type:"rare", power:9, owned:0, locked:true },
+
+{ name:"روح ذاكر يبني", type:"legendary", power:20, owned:0, locked:true },
+{ name:"احطو", type:"legendary", power:22, owned:0, locked:true },
+{ name:"ادقو", type:"legendary", power:24, owned:0, locked:true },
+{ name:"اغزو", type:"legendary", power:26, owned:0, locked:true },
+{ name:"امك قرعه", type:"legendary", power:28, owned:0, locked:true },
+{ name:"طاصه", type:"legendary", power:30, owned:0, locked:true }
+];
+
+function save(){
+localStorage.setItem("stones",stones);
+localStorage.setItem("dinos",JSON.stringify(dinos));
+}
+
+function load(){
+let s = localStorage.getItem("stones");
+let d = localStorage.getItem("dinos");
+if(s) stones = parseInt(s);
+if(d) dinos = JSON.parse(d);
+}
+
+load();
+
+function render(){
+document.getElementById("stones").innerText = stones;
+let html="";
+dinos.forEach((d,i)=>{
+if(d.locked) return;
+html+=`
+<div class="dino-card ${d.type}">
+<img src="images/${i}.png">
+<h3>${d.name}</h3>
+<p>الإنتاج: ${d.power}</p>
+<p>العدد: ${d.owned}</p>
+<button onclick="buy(${i})">شراء</button>
+</div>`;
+});
+document.getElementById("dinoList").innerHTML=html;
+}
+
+render();
+
+function collect(){
+stones+=1;
+render();
+save();
+}
+
+function buy(i){
+let cost = 10;
+if(stones>=cost){
+stones-=cost;
+dinos[i].owned++;
+checkUnlock();
+render();
+save();
+}
+}
+
+function checkUnlock(){
+let common = dinos.filter(d=>d.type=="common").reduce((a,b)=>a+b.owned,0);
+let rare = dinos.filter(d=>d.type=="rare").reduce((a,b)=>a+b.owned,0);
+
+if(common>=5){
+let d = dinos.find(d=>d.type=="rare" && d.locked);
+if(d){ d.locked=false; showUnlock(d,"Rare"); }
+}
+
+if(rare>=8){
+let d = dinos.find(d=>d.type=="legendary" && d.locked);
+if(d){ d.locked=false; showUnlock(d,"Legendary"); }
+}
+}
+
+function showUnlock(d,type){
+document.getElementById("modal").style.display="flex";
+document.getElementById("modalTitle").innerText="🎉 مبروك "+type;
+document.getElementById("modalName").innerText=d.name;
+document.getElementById("modalImg").src="images/unlock.png";
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+setInterval(()=>{
+let income=0;
+dinos.forEach(d=> income+= d.owned * d.power );
+stones+=income;
+render();
+save();
+},2000);
+
+if(!localStorage.getItem("tutorial")){
+document.getElementById("tutorial").style.display="flex";
+}
+
+function closeTutorial(){
+document.getElementById("tutorial").style.display="none";
+localStorage.setItem("tutorial","done");
+}
+
+</script>
+
+</body>
+</html>
